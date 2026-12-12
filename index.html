@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Go Study — 專注複習與考前規劃</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 頂部導覽列 -->
+  <header class="topbar" id="mainTopbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">GS</div>
+        <div>
+          <h1 class="brand-title">Go Study</h1>
+          <p class="brand-subtitle">專注複習 · 考前規劃</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button id="topbarTodoToggleBtn" class="btn btn-outline btn-sm" type="button" title="展開／收納左側待辦清單">
+          ✅ 待辦 <span class="count-chip" id="topbarTodoCount">0</span>
+        </button>
+
+        <button id="enterImmersiveBtn" class="btn btn-primary btn-sm" type="button" title="進入沉浸式讀書模式">
+          🎧 沉浸讀書模式
+        </button>
+
+        <button id="themeToggleBtn" class="btn btn-ghost btn-sm" type="button" title="切換深色模式">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+          <span id="themeLabel">深色模式</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 頂部考試倒計時橫幅 -->
+  <section class="exam-banner-wrap" aria-label="考試倒計時">
+    <article class="card exam-banner" id="countdownCard">
+      <div class="exam-banner-left">
+        <div class="exam-banner-title-row">
+          <span class="card-icon icon-coral" aria-hidden="true">⏳</span>
+          <div>
+            <div class="exam-banner-heading">
+              <h2 class="card-title" id="activeExamMeta">尚未設定目標考試</h2>
+              <span id="examUrgencyBadge" class="badge badge-info">準備中</span>
+            </div>
+            <div class="exam-banner-meta">
+              <span id="examTargetDateText" class="muted-text">目標日期：--</span>
+              <span id="examNoteText" class="muted-text"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="exam-banner-controls">
+          <select id="examSelect" class="select-input select-sm" aria-label="切換考試"></select>
+          <button id="manageExamsBtn" class="btn btn-sm btn-outline" type="button">管理考試</button>
+        </div>
+      </div>
+
+      <div class="countdown-digits exam-banner-digits" id="countdownDigits">
+        <div class="digit-box">
+          <span class="digit-num" id="cdDays">00</span>
+          <span class="digit-unit">天</span>
+        </div>
+        <div class="digit-box">
+          <span class="digit-num" id="cdHours">00</span>
+          <span class="digit-unit">時</span>
+        </div>
+        <div class="digit-box">
+          <span class="digit-num" id="cdMinutes">00</span>
+          <span class="digit-unit">分</span>
+        </div>
+        <div class="digit-box">
+          <span class="digit-num" id="cdSeconds">00</span>
+          <span class="digit-unit">秒</span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 主工作區：左側可收合待辦欄 + 右側番茄鐘與進度總覽 -->
+  <div class="workspace-shell" id="workspaceShell">
+    <!-- 左側可收納待辦清單 -->
+    <aside class="todo-sidebar" id="todoSidebar" aria-label="左側複習待辦清單">
+      <!-- 展開時的完整待辦面板 -->
+      <div class="sidebar-expanded" id="sidebarExpanded">
+        <div class="sidebar-header">
+          <div class="sidebar-title-wrap">
+            <span class="card-icon icon-emerald" aria-hidden="true">✅</span>
+            <div>
+              <h2 class="card-title">待辦清單</h2>
+              <p class="card-meta" id="sidebarTodoSummary">0 項進行中</p>
+            </div>
+          </div>
+          <button id="collapseSidebarBtn" class="btn-icon" type="button" title="收納待辦清單" aria-label="收納待辦清單">◀</button>
+        </div>
+
+        <form id="addTodoForm" class="sidebar-add-form">
+          <input type="text" id="newTodoInput" class="text-input" placeholder="新增複習任務..." required />
+          <div class="sidebar-form-row">
+            <select id="newTodoPriority" class="select-input select-sm" aria-label="優先順序">
+              <option value="high">高優先</option>
+              <option value="medium" selected>中優先</option>
+              <option value="low">低優先</option>
+            </select>
+            <label class="pomo-num-label" title="預估番茄鐘數">
+              🍅
+              <input type="number" id="newTodoPomos" class="number-input" min="1" max="8" value="1" aria-label="預估番茄鐘數" />
+            </label>
+            <button class="btn btn-primary btn-sm" type="submit">+ 新增</button>
+          </div>
+        </form>
+
+        <div class="sidebar-filter-bar">
+          <div class="filter-pills" role="group" aria-label="篩選待辦">
+            <button class="pill-btn active" data-todo-filter="all" type="button">全部</button>
+            <button class="pill-btn" data-todo-filter="active" type="button">進行中</button>
+            <button class="pill-btn" data-todo-filter="done" type="button">已完成</button>
+          </div>
+          <button id="clearDoneTodosBtn" class="btn-link-muted" type="button">清除已完成</button>
+        </div>
+
+        <ul id="todoList" class="todo-list"></ul>
+      </div>
+
+      <!-- 收納後的極簡窄條 -->
+      <button class="sidebar-collapsed-rail" id="expandSidebarBtn" type="button" title="點擊展開待辦清單" aria-label="展開待辦清單">
+        <span class="rail-arrow">▶</span>
+        <span class="rail-icon">✅</span>
+        <span class="rail-text">待辦清單</span>
+        <span class="count-chip" id="railTodoCount">0</span>
+      </button>
+    </aside>
+
+    <!-- 右側主內容區 -->
+    <main class="main-content" id="mainContent">
+      <section class="overview-grid" aria-label="學習總覽儀表板">
+        <!-- 1. 專注番茄鐘（視覺主軸） -->
+        <article class="card overview-card pomo-hero-card" id="pomodoroCard">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-icon icon-coffee" aria-hidden="true">🍅</span>
+              <div>
+                <h2 class="card-title">專注番茄鐘</h2>
+                <p class="card-meta" id="pomoLinkedTask">自由專注中</p>
+              </div>
+            </div>
+            <div class="card-header-actions">
+              <button id="pomoImmersiveShortcutBtn" class="btn btn-sm btn-ghost" type="button" title="放大計時器進入專注模式">🎧 放大專注</button>
+              <button id="pomoSettingsBtn" class="btn btn-sm btn-ghost" type="button" title="自訂時長">⚙️ 設定</button>
+            </div>
+          </div>
+
+          <div class="pomo-modes" role="tablist" aria-label="番茄鐘模式">
+            <button class="pomo-mode-btn active" data-mode="focus" type="button">專注</button>
+            <button class="pomo-mode-btn" data-mode="shortBreak" type="button">短休息</button>
+            <button class="pomo-mode-btn" data-mode="longBreak" type="button">長休息</button>
+          </div>
+
+          <div class="pomo-clock-wrap">
+            <svg class="pomo-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="pomo-ring-bg" cx="60" cy="60" r="52"></circle>
+              <circle class="pomo-ring-progress" id="pomoRingProgress" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <div class="pomo-time-overlay">
+              <span class="pomo-time" id="pomoTimeDisplay">25:00</span>
+              <span class="pomo-status-text" id="pomoStatusText">準備就緒</span>
+            </div>
+          </div>
+
+          <div class="pomo-actions">
+            <button id="pomoStartBtn" class="btn btn-primary" type="button">▶ 開始專注</button>
+            <button id="pomoResetBtn" class="btn btn-outline" type="button">重設</button>
+          </div>
+        </article>
+
+        <!-- 2. 右側輔助欄：學習進度總覽 + 考前靈感便條 -->
+        <div class="secondary-stack">
+          <article class="card overview-card analytics-compact-card" id="analyticsCard">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-icon icon-emerald" aria-hidden="true">📊</span>
+                <div>
+                  <h2 class="card-title">學習進度總覽</h2>
+                  <p class="card-meta">專注時間與待辦完成度</p>
+                </div>
+              </div>
+              <span class="badge badge-success" id="streakBadge">持續進步中</span>
+            </div>
+
+            <div class="stats-kpi-grid">
+              <div class="kpi-item">
+                <span class="kpi-label">今日番茄 / 時數</span>
+                <strong class="kpi-value" id="statPomoCount">0 顆 · 0m</strong>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">待辦完成率</span>
+                <strong class="kpi-value" id="statTodoRate">0%</strong>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">待辦剩餘番茄</span>
+                <strong class="kpi-value" id="statRemainPomos">0 顆</strong>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">最近考試距離</span>
+                <strong class="kpi-value" id="statNextExamDays">--</strong>
+              </div>
+            </div>
+
+            <div class="todo-breakdown">
+              <div class="breakdown-header">
+                <span>待辦任務結構</span>
+                <span id="statTodoBreakdownDetail" class="muted-text">共 0 項</span>
+              </div>
+              <div class="stacked-bar" aria-label="待辦任務完成與優先級分佈圖">
+                <div id="barTodoDone" class="bar-seg bar-done" style="width: 0%" title="已完成"></div>
+                <div id="barTodoHigh" class="bar-seg bar-high" style="width: 0%" title="未完成·高優先"></div>
+                <div id="barTodoOther" class="bar-seg bar-other" style="width: 0%" title="未完成·中/低優先"></div>
+              </div>
+              <div class="legend-row">
+                <span><i class="dot dot-done"></i>已完成 <b id="cntTodoDone">0</b></span>
+                <span><i class="dot dot-high"></i>高優先 <b id="cntTodoHigh">0</b></span>
+                <span><i class="dot dot-other"></i>中/低優先 <b id="cntTodoOther">0</b></span>
+              </div>
+            </div>
+          </article>
+
+          <!-- 考前靈感便條 -->
+          <article class="card analytics-compact-card scratchpad-card" id="scratchpadCard">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-icon icon-amber" aria-hidden="true">📝</span>
+                <div>
+                  <h2 class="card-title">考前靈感便條</h2>
+                  <p class="card-meta" id="scratchSavedHint">自動儲存</p>
+                </div>
+              </div>
+              <button id="clearScratchBtn" class="btn-link-muted" type="button">清空</button>
+            </div>
+
+            <textarea
+              id="scratchpadInput"
+              class="scratch-textarea"
+              rows="4"
+              placeholder="隨手記下臨時想到的公式、易錯提醒或待查觀念..."
+              aria-label="考前靈感便條"
+            ></textarea>
+
+            <div class="scratch-footer">
+              <span class="muted-text" id="scratchCharCount">0 字</span>
+              <button id="scratchToTodoBtn" class="btn btn-sm btn-outline" type="button">➕ 轉成待辦</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 沉浸式讀書模式舞台（隱藏其他資訊、放大計時器） -->
+  <section class="immersive-overlay hidden" id="immersiveOverlay" aria-label="沉浸式讀書模式">
+    <div class="immersive-topbar">
+      <div class="immersive-brand">
+        <span>🎧 沉浸式讀書模式</span>
+        <span class="immersive-task-pill" id="immLinkedTask">自由專注中</span>
+      </div>
+      <div class="immersive-top-actions">
+        <button id="immThemeToggleBtn" class="btn btn-ghost btn-sm" type="button">🌙 切換主題</button>
+        <button id="exitImmersiveBtn" class="btn btn-outline btn-sm" type="button">✕ 離開沉浸模式 (Esc)</button>
+      </div>
+    </div>
+
+    <div class="immersive-center">
+      <!-- 放大版模式切換 -->
+      <div class="pomo-modes immersive-modes" role="tablist" aria-label="沉浸模式番茄鐘切換">
+        <button class="pomo-mode-btn active" data-mode="focus" type="button">專注</button>
+        <button class="pomo-mode-btn" data-mode="shortBreak" type="button">短休息</button>
+        <button class="pomo-mode-btn" data-mode="longBreak" type="button">長休息</button>
+      </div>
+
+      <!-- 放大版圓環計時器 -->
+      <div class="imm-clock-wrap">
+        <svg class="pomo-ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="pomo-ring-bg" cx="60" cy="60" r="52"></circle>
+          <circle class="pomo-ring-progress" id="immRingProgress" cx="60" cy="60" r="52"></circle>
+        </svg>
+        <div class="pomo-time-overlay">
+          <span class="imm-time" id="immTimeDisplay">25:00</span>
+          <span class="imm-status-text" id="immStatusText">準備就緒</span>
+        </div>
+      </div>
+
+      <div class="imm-actions">
+        <button id="immStartBtn" class="btn btn-primary btn-lg" type="button">▶ 開始專注</button>
+        <button id="immResetBtn" class="btn btn-outline btn-lg" type="button">重設</button>
+        <button id="immSettingsBtn" class="btn btn-ghost btn-lg" type="button" title="自訂時長">⚙️</button>
+      </div>
+
+      <!-- 沉浸模式隨手便條 -->
+      <div class="imm-scratch-wrap">
+        <button id="immScratchToggleBtn" class="btn btn-ghost btn-sm" type="button">📝 隨手記一筆</button>
+        <div id="immScratchDrawer" class="imm-scratch-drawer hidden">
+          <textarea
+            id="immScratchInput"
+            class="scratch-textarea"
+            rows="3"
+            placeholder="臨時想到的重點先記下來，專注不中斷..."
+            aria-label="沉浸模式隨手便條"
+          ></textarea>
+          <div class="scratch-footer">
+            <button id="immScratchCloseBtn" class="btn-link-muted" type="button">收起</button>
+            <button id="immScratchToTodoBtn" class="btn btn-sm btn-outline" type="button">➕ 轉成待辦</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal 1：管理考試倒計時 -->
+  <dialog id="examModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>⏳ 管理考試倒計時</h3>
+        <button class="btn-icon close-modal" data-close="examModal" type="button" aria-label="關閉">✕</button>
+      </div>
+      <form id="addExamForm" class="modal-form">
+        <div class="form-row">
+          <label for="examNameInput">考試名稱</label>
+          <input id="examNameInput" type="text" class="text-input" placeholder="例如：期中重要考試" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-row">
+            <label for="examDateInput">考試日期時間</label>
+            <input id="examDateInput" type="datetime-local" class="text-input" required />
+          </div>
+          <div class="form-row">
+            <label for="examNoteInput">目標備註（選填）</label>
+            <input id="examNoteInput" type="text" class="text-input" placeholder="例如：目標 90 分以上" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">+ 新增考試</button>
+      </form>
+      <hr class="divider" />
+      <h4 class="modal-subhead">已設定的考試清單</h4>
+      <ul id="examManagerList" class="modal-list"></ul>
+    </div>
+  </dialog>
+
+  <!-- Modal 2：番茄鐘時長設定 -->
+  <dialog id="pomoModal" class="modal">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3>🍅 番茄鐘時長設定</h3>
+        <button class="btn-icon close-modal" data-close="pomoModal" type="button" aria-label="關閉">✕</button>
+      </div>
+      <form id="pomoSettingsForm" class="modal-form">
+        <div class="form-row">
+          <label for="setFocusMin">專注時間（分鐘）</label>
+          <input id="setFocusMin" type="number" class="text-input" min="1" max="120" value="25" required />
+        </div>
+        <div class="form-row">
+          <label for="setShortMin">短休息（分鐘）</label>
+          <input id="setShortMin" type="number" class="text-input" min="1" max="60" value="5" required />
+        </div>
+        <div class="form-row">
+          <label for="setLongMin">長休息（分鐘）</label>
+          <input id="setLongMin" type="number" class="text-input" min="1" max="60" value="15" required />
+        </div>
+        <label class="setting-toggle-row">
+          <input id="setAutoBreak" type="checkbox" />
+          <span>專注結束後自動開始休息</span>
+        </label>
+        <label class="setting-toggle-row">
+          <input id="setDesktopNotify" type="checkbox" />
+          <span>啟用瀏覽器桌面通知提醒</span>
+        </label>
+        <button type="submit" class="btn btn-primary">套用設定</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Toast 通知容器 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
