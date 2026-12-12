@@ -8,6 +8,79 @@
   const RING_CIRCUMFERENCE = 2 * Math.PI * 52; // 326.7256
   const DEFAULT_TITLE = "Go Study — 專注複習與考前規劃";
 
+  const DRINK_MENU = [
+    {
+      id: "drink-01",
+      name: "珍珠奶茶",
+      tag: "經典必喝",
+      desc: "香醇紅茶撞擊鮮奶與 Q 彈黑糖珍珠，讀書必備能量來源。",
+      img: "assets/drinks/drink-01.jpg"
+    },
+    {
+      id: "drink-02",
+      name: "四季春青茶",
+      tag: "清爽茶香",
+      desc: "清冽回甘的高山青茶，無負擔提神首選。",
+      img: "assets/drinks/drink-02.jpg"
+    },
+    {
+      id: "drink-03",
+      name: "翡翠檸檬綠",
+      tag: "酸甜解膩",
+      desc: "翠綠茉莉綠茶搭配現榨青檸片，瞬間喚醒昏沉思緒。",
+      img: "assets/drinks/drink-03.jpg"
+    },
+    {
+      id: "drink-04",
+      name: "黑糖珍珠鮮奶",
+      tag: "濃郁幸福",
+      desc: "手炒黑糖掛杯虎紋搭配濃厚鮮乳，考前衝刺最療癒的慰勞。",
+      img: "assets/drinks/drink-04.jpg"
+    },
+    {
+      id: "drink-05",
+      name: "薄荷奶綠",
+      tag: "沁涼招牌",
+      desc: "清新薄荷結合溫潤奶綠與綿密奶霜，呼應計時器的清爽滋味。",
+      img: "assets/drinks/drink-05.jpg"
+    },
+    {
+      id: "drink-06",
+      name: "多多綠茶",
+      tag: "懷舊人氣",
+      desc: "酸甜養樂多融入清香綠茶，記憶中最順口的讀書搭檔。",
+      img: "assets/drinks/drink-06.jpg"
+    },
+    {
+      id: "drink-07",
+      name: "芒果楊枝甘露",
+      tag: "夏日特調",
+      desc: "香甜芒果泥、西米露與紅柚果粒層層堆疊，滿口果香驚喜。",
+      img: "assets/drinks/drink-07.jpg"
+    },
+    {
+      id: "drink-08",
+      name: "草莓芝士奶蓋",
+      tag: "粉嫩奶蓋",
+      desc: "酸甜草莓果茶鋪上微鹹濃郁芝士奶蓋，視覺味覺雙重享受。",
+      img: "assets/drinks/drink-08.jpg"
+    },
+    {
+      id: "drink-09",
+      name: "芋泥波波鮮奶",
+      tag: "綿密飽足",
+      desc: "手作紫芋泥搭配晶瑩脆波波與香濃鮮奶，深夜複習最佳補給。",
+      img: "assets/drinks/drink-09.jpg"
+    },
+    {
+      id: "drink-10",
+      name: "百香雙響炮",
+      tag: "咀嚼系推",
+      desc: "酸香百香果茶加上珍珠與椰果雙重口感，越嚼越有精神。",
+      img: "assets/drinks/drink-10.jpg"
+    }
+  ];
+
   // =========================================================
   // 狀態管理
   // =========================================================
@@ -58,7 +131,14 @@
           estimatedPomodoros: 1,
           done: false
         }
-      ]
+      ],
+      drinkShop: {
+        expanded: false,
+        tickets: 1,
+        selectedId: "drink-01",
+        counts: {},
+        rewardedTodoIds: []
+      }
     };
   }
 
@@ -70,6 +150,9 @@
       const parsed = JSON.parse(raw);
       const merged = { ...fallback, ...parsed };
       merged.pomo = { ...fallback.pomo, ...(parsed.pomo || {}) };
+      merged.drinkShop = { ...fallback.drinkShop, ...(parsed.drinkShop || {}) };
+      if (!Array.isArray(merged.drinkShop.rewardedTodoIds)) merged.drinkShop.rewardedTodoIds = [];
+      if (!merged.drinkShop.counts || typeof merged.drinkShop.counts !== "object") merged.drinkShop.counts = {};
       if (!Array.isArray(merged.todos)) merged.todos = fallback.todos;
       if (!Array.isArray(merged.exams)) merged.exams = fallback.exams;
       if (merged.pomo.lastDate !== new Date().toDateString()) {
@@ -677,10 +760,18 @@
     const toggleId = e.target.dataset.toggleTodo;
     if (toggleId) {
       const target = state.todos.find((t) => t.id === toggleId);
-      if (target) target.done = !target.done;
+      if (target) {
+        target.done = !target.done;
+        if (target.done && !state.drinkShop.rewardedTodoIds.includes(target.id)) {
+          state.drinkShop.rewardedTodoIds.push(target.id);
+          state.drinkShop.tickets += 1;
+          showToast("🧋 完成任務！獲得 1 張手搖飲料製作券！");
+        }
+      }
       saveState();
       renderTodoList();
       renderDashboardStats();
+      renderDrinkShop();
       return;
     }
 
@@ -771,6 +862,132 @@
   });
 
   // =========================================================
+  // Go Study 手搖飲料店 & 專屬冰櫃模組（純隨機抽杯＋神秘剪影）
+  // =========================================================
+  const CUP_SILHOUETTE_SVG = `
+    <svg class="silhouette-svg" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="52" y="6" width="9" height="28" rx="4" transform="rotate(10 56 20)" fill="#1c1612"/>
+      <rect x="20" y="28" width="60" height="10" rx="5" fill="#1c1612"/>
+      <path d="M24 38 L76 38 L68 106 C67 110 64 113 59 113 L41 113 C36 113 33 110 32 106 Z" fill="#1c1612"/>
+      <text x="50" y="84" text-anchor="middle" font-size="30" font-weight="800" fill="#f9f4ed" font-family="sans-serif">?</text>
+    </svg>
+  `;
+
+  function renderDrinkShop() {
+    const shop = state.drinkShop;
+    const card = $("drinkShopCard");
+    const isExpanded = Boolean(shop.expanded);
+    card.classList.toggle("is-collapsed", !isExpanded);
+    $("toggleDrinkShopBtn").textContent = isExpanded ? "收合 ▲" : "展開飲料店 ▼";
+    $("toggleDrinkShopBtn").setAttribute("aria-expanded", String(isExpanded));
+
+    const unlockedCount = DRINK_MENU.filter((d) => (shop.counts[d.id] || 0) > 0).length;
+    const totalCups = DRINK_MENU.reduce((sum, d) => sum + (shop.counts[d.id] || 0), 0);
+    $("drinkShopSummary").textContent = `完成 1 個待辦任務隨機抽 1 杯 · 冰櫃已收藏 ${unlockedCount} / ${DRINK_MENU.length} 款`;
+    $("drinkTicketBadge").textContent = `🥤 製作券 ${shop.tickets} 張`;
+    $("fridgeInventoryText").textContent = `冰櫃庫存：${totalCups} 杯 · 已解鎖 ${unlockedCount} / ${DRINK_MENU.length} 款`;
+
+    // 若選中或剛抽中的飲品已解鎖，展示真實插畫；否則維持黑色神秘輪廓
+    const selected = DRINK_MENU.find((d) => d.id === shop.selectedId) || DRINK_MENU[0];
+    shop.selectedId = selected.id;
+    const selectedCount = shop.counts[selected.id] || 0;
+
+    if (selectedCount > 0) {
+      $("featuredDrinkImg").src = selected.img;
+      $("featuredDrinkImg").alt = selected.name;
+      $("featuredDrinkImg").classList.remove("hidden");
+      $("featuredMysteryCup").classList.add("hidden");
+      $("featuredDrinkName").textContent = selected.name;
+      $("featuredDrinkTag").textContent = selected.tag;
+      $("featuredDrinkDesc").textContent = selected.desc;
+      $("featuredDrinkCountBadge").textContent = `冰櫃庫存 ${selectedCount} 杯`;
+      $("featuredDrinkCountBadge").className = "badge badge-success";
+    } else {
+      $("featuredDrinkImg").classList.add("hidden");
+      $("featuredMysteryCup").innerHTML = CUP_SILHOUETTE_SVG;
+      $("featuredMysteryCup").classList.remove("hidden");
+      $("featuredDrinkName").textContent = "??? 神秘手搖飲";
+      $("featuredDrinkTag").textContent = "尚未解鎖";
+      $("featuredDrinkDesc").textContent = "每次點擊下方隨機搖杯，將從 10 款手搖中隨機抽出一杯放進冰櫃！";
+      $("featuredDrinkCountBadge").textContent = "神秘剪影";
+      $("featuredDrinkCountBadge").className = "badge badge-info";
+    }
+
+    // 渲染雙層冷藏玻璃展示冰櫃（上層 5 格、下層 5 格）
+    const fridge = $("drinkFridgeGrid");
+    fridge.innerHTML = "";
+    const shelves = [DRINK_MENU.slice(0, 5), DRINK_MENU.slice(5, 10)];
+
+    shelves.forEach((shelfDrinks, shelfIdx) => {
+      const shelfRow = document.createElement("div");
+      shelfRow.className = "fridge-shelf-row";
+
+      shelfDrinks.forEach((drink, slotIdx) => {
+        const globalNum = shelfIdx * 5 + slotIdx + 1;
+        const cnt = shop.counts[drink.id] || 0;
+        const isUnlocked = cnt > 0;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.drinkId = drink.id;
+        btn.className = `fridge-slot ${isUnlocked ? "is-unlocked" : "is-locked"} ${drink.id === selected.id ? "is-selected" : ""}`;
+
+        btn.innerHTML = `
+          ${isUnlocked ? `<span class="fridge-slot-count">×${cnt}</span>` : ""}
+          <div class="drink-thumb-wrap">
+            ${isUnlocked
+              ? `<img src="${drink.img}" alt="${escapeHtml(drink.name)}" loading="lazy" />`
+              : CUP_SILHOUETTE_SVG}
+          </div>
+          <div class="drink-item-name">${isUnlocked ? escapeHtml(drink.name) : `??? (#${String(globalNum).padStart(2, "0")})`}</div>
+        `;
+        shelfRow.appendChild(btn);
+      });
+
+      fridge.appendChild(shelfRow);
+    });
+  }
+
+  function randomBrewDrink() {
+    if (state.drinkShop.tickets <= 0) {
+      showToast("製作券不足！先去左側完成 1 個待辦任務吧 🧋");
+      return;
+    }
+    const picked = DRINK_MENU[Math.floor(Math.random() * DRINK_MENU.length)];
+    const wasNew = !(state.drinkShop.counts[picked.id] > 0);
+    state.drinkShop.tickets -= 1;
+    state.drinkShop.selectedId = picked.id;
+    state.drinkShop.counts[picked.id] = (state.drinkShop.counts[picked.id] || 0) + 1;
+    saveState();
+    renderDrinkShop();
+    playChime();
+
+    const visual = $("drinkStageVisual");
+    visual.classList.remove("is-shaking");
+    void visual.offsetWidth;
+    visual.classList.add("is-shaking");
+
+    showToast(wasNew
+      ? `🎉 驚喜解鎖新品項「${picked.name}」！已冰入冰櫃！`
+      : `🧋 搖出「${picked.name}」1 杯，已放入冰櫃（共 ${state.drinkShop.counts[picked.id]} 杯）！`);
+  }
+
+  $("toggleDrinkShopBtn").addEventListener("click", () => {
+    state.drinkShop.expanded = !state.drinkShop.expanded;
+    saveState();
+    renderDrinkShop();
+  });
+
+  $("drinkFridgeGrid").addEventListener("click", (e) => {
+    const cardBtn = e.target.closest("[data-drink-id]");
+    if (!cardBtn) return;
+    state.drinkShop.selectedId = cardBtn.dataset.drinkId;
+    saveState();
+    renderDrinkShop();
+  });
+
+  $("randomShakeBtn").addEventListener("click", randomBrewDrink);
+
+  // =========================================================
   // 共用 Modal 關閉
   // =========================================================
   document.querySelectorAll(".close-modal").forEach((btn) => {
@@ -796,6 +1013,7 @@
   renderPomodoroUI();
   renderDashboardStats();
   renderScratchpad();
+  renderDrinkShop();
 
   if (countdownInterval) clearInterval(countdownInterval);
   countdownInterval = setInterval(updateCountdownDigits, 1000);

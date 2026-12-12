@@ -258,6 +258,58 @@
           </article>
         </div>
       </section>
+
+      <!-- 可折疊：Go Study 手搖飲料店 -->
+      <section class="drink-shop-section" aria-label="Go Study 手搖飲料店">
+        <article class="card drink-shop-card is-collapsed" id="drinkShopCard">
+          <div class="drink-shop-header">
+            <div class="card-title-group">
+              <span class="card-icon icon-coffee" aria-hidden="true">🧋</span>
+              <div>
+                <h2 class="card-title">Go Study 手搖飲料店</h2>
+                <p class="card-meta" id="drinkShopSummary">每完成 1 個待辦任務即可獲得 1 杯手搖 · 已收藏 0 / 10 款</p>
+              </div>
+            </div>
+
+            <div class="drink-shop-header-right">
+              <span class="badge badge-warn" id="drinkTicketBadge">🥤 製作券 1 張</span>
+              <button id="toggleDrinkShopBtn" class="btn btn-sm btn-outline" type="button" aria-expanded="false">
+                展開飲料店 ▼
+              </button>
+            </div>
+          </div>
+
+          <div class="drink-shop-body" id="drinkShopBody">
+            <!-- 隨機盲抽搖杯吧台 -->
+            <div class="drink-counter-box">
+              <div class="drink-stage-visual" id="drinkStageVisual">
+                <img id="featuredDrinkImg" class="featured-drink-img hidden" src="" alt="手搖飲料展示" />
+                <div id="featuredMysteryCup" class="featured-mystery-cup" aria-hidden="true"></div>
+              </div>
+              <div class="drink-stage-info">
+                <div class="drink-stage-badges">
+                  <span class="badge badge-info" id="featuredDrinkTag">神秘驚喜</span>
+                  <span class="badge badge-success" id="featuredDrinkCountBadge">尚未解鎖</span>
+                </div>
+                <h3 class="drink-stage-title" id="featuredDrinkName">??? 神秘手搖飲</h3>
+                <p class="muted-text" id="featuredDrinkDesc">每次搖杯都會隨機抽出 10 款飲品之一，快完成待辦任務來蒐集全圖鑑吧！</p>
+                <div class="drink-stage-actions">
+                  <button id="randomShakeBtn" class="btn btn-primary btn-sm" type="button">🎲 搖一搖隨機抽一杯！（消耗 1 張券）</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 雙層冷藏玻璃展示冰櫃 -->
+            <div class="drink-fridge" aria-label="飲料冰櫃展示畫面">
+              <div class="fridge-header">
+                <span>❄️ Go Study 專屬飲料冰櫃</span>
+                <span class="muted-text" id="fridgeInventoryText">冰櫃庫存：0 杯 · 已解鎖 0 / 10 款</span>
+              </div>
+              <div class="fridge-interior" id="drinkFridgeGrid"></div>
+            </div>
+          </div>
+        </article>
+      </section>
     </main>
   </div>
 
